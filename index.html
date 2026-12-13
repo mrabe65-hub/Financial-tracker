@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#0b0f19" />
-  <title>PulseFolio • Live Portfolio Tracker</title>
+  <title>PulseFolio • Live Portfolio, Weather & News</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -72,7 +72,7 @@
               <span id="liveStatusText">Simulated Live</span>
             </span>
           </div>
-          <p class="text-[11px] text-gray-400 hidden sm:block">10 Positions • Brokerage Snapshot</p>
+          <p class="text-[11px] text-gray-400 hidden sm:block">10 Positions • Live Weather & Headlines</p>
         </div>
       </div>
 
@@ -101,8 +101,8 @@
           <span class="hidden sm:inline">Add / Trade</span>
         </button>
 
-        <!-- API Settings Button -->
-        <button onclick="openSettingsModal()" class="p-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 transition cursor-pointer" title="Configure Real-Time API Key (Finnhub / Alpha Vantage)">
+        <!-- API & Weather Settings Button -->
+        <button onclick="openSettingsModal()" class="p-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 transition cursor-pointer" title="Configure Real-Time API Key & Weather Location">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
@@ -114,8 +114,8 @@
 
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
-    <!-- Top KPI Summary Cards -->
-    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+    <!-- Top KPI & Weather Summary Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
       <!-- Total Market Value -->
       <div class="bg-card border border-gray-800 rounded-xl p-4 sm:p-5 relative overflow-hidden">
         <div class="flex items-center justify-between">
@@ -123,7 +123,7 @@
           <span class="text-[11px] font-mono text-gray-500" id="lastUpdatedTime">Live</span>
         </div>
         <div class="mt-1.5 flex items-baseline gap-2">
-          <span id="kpiTotalValue" class="text-xl sm:text-3xl font-bold font-mono tabular-nums text-white">$90.46</span>
+          <span id="kpiTotalValue" class="text-xl sm:text-2xl font-bold font-mono tabular-nums text-white">$90.46</span>
         </div>
         <div class="mt-1 text-xs text-gray-400">
           Basis: <span id="kpiCostBasis" class="font-mono text-gray-300">$90.62</span>
@@ -137,10 +137,29 @@
           <span id="kpiTotalGainBadge" class="px-1.5 py-0.5 rounded text-[11px] font-mono font-semibold bg-rose-500/10 text-rose-400">-0.18%</span>
         </div>
         <div class="mt-1.5">
-          <span id="kpiTotalGain" class="text-xl sm:text-3xl font-bold font-mono tabular-nums text-rose-400">-$0.16</span>
+          <span id="kpiTotalGain" class="text-xl sm:text-2xl font-bold font-mono tabular-nums text-rose-400">-$0.16</span>
         </div>
         <div class="mt-1 text-xs text-gray-400 truncate">
           Since Dec 10, 2026
+        </div>
+      </div>
+
+      <!-- Live Local Weather Card (Visible in BOTH Full & Widget Views!) -->
+      <div class="col-span-2 lg:col-span-1 bg-gradient-to-br from-[#111827] to-[#131d31] border border-gray-800 rounded-xl p-4 sm:p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-1">
+          <span id="weatherLocationLabel" class="text-[11px] font-medium text-sky-400 uppercase tracking-wider truncate">Erie, PA Weather</span>
+          <button onclick="fetchWeather(true)" class="text-[11px] text-gray-400 hover:text-white cursor-pointer" title="Refresh GPS / Weather">↻</button>
+        </div>
+        <div class="mt-1 flex items-center justify-between">
+          <div class="flex items-baseline gap-2">
+            <span id="weatherTemp" class="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-white">--°</span>
+            <span id="weatherCondition" class="text-xs text-gray-300 truncate">Loading...</span>
+          </div>
+          <span id="weatherIcon" class="text-2xl leading-none">🌤️</span>
+        </div>
+        <div class="mt-1.5 flex items-center justify-between text-[11px] text-gray-400 font-mono">
+          <span id="weatherHighLow">H: --° L: --°</span>
+          <span id="weatherWind">Wind: -- mph</span>
         </div>
       </div>
 
@@ -151,30 +170,49 @@
           <span id="kpiDayGainBadge" class="px-1.5 py-0.5 rounded text-[11px] font-mono font-semibold bg-rose-500/10 text-rose-400">-0.33%</span>
         </div>
         <div class="mt-1.5">
-          <span id="kpiDayGain" class="text-xl sm:text-3xl font-bold font-mono tabular-nums text-rose-400">-$0.30</span>
+          <span id="kpiDayGain" class="text-xl sm:text-2xl font-bold font-mono tabular-nums text-rose-400">-$0.30</span>
         </div>
         <div class="mt-1 text-xs text-gray-400">
           FUN: <span class="font-mono text-rose-400">-$0.30 (-1.45%)</span>
         </div>
       </div>
 
-      <!-- Top Performer / Asset Mix -->
+      <!-- Asset Mix -->
       <div class="widget-hide bg-card border border-gray-800 rounded-xl p-4 sm:p-5">
         <div class="flex items-center justify-between">
           <span class="text-[11px] font-medium text-gray-400 uppercase tracking-wider">Asset Split</span>
           <span class="text-xs font-mono text-indigo-400">10 Tickers</span>
         </div>
-        <div class="mt-1.5 flex items-baseline gap-2">
-          <span id="kpiBondPct" class="text-xl sm:text-2xl font-bold font-mono text-sky-400">62.0%</span>
-          <span class="text-xs text-gray-400">Bonds</span>
+        <div class="mt-1.5 flex items-baseline gap-1.5">
+          <span id="kpiBondPct" class="text-lg sm:text-xl font-bold font-mono text-sky-400">62.0%</span>
+          <span class="text-[11px] text-gray-400">Bonds</span>
           <span class="text-gray-600">/</span>
-          <span id="kpiEquityPct" class="text-xl sm:text-2xl font-bold font-mono text-emerald-400">38.0%</span>
-          <span class="text-xs text-gray-400">Stocks</span>
+          <span id="kpiEquityPct" class="text-lg sm:text-xl font-bold font-mono text-emerald-400">38.0%</span>
+          <span class="text-[11px] text-gray-400">Stocks</span>
         </div>
         <div class="mt-2 w-full bg-gray-800 h-1.5 rounded-full overflow-hidden flex">
           <div id="barBond" class="bg-sky-400 h-full transition-all duration-500" style="width: 62%"></div>
           <div id="barEquity" class="bg-emerald-400 h-full transition-all duration-500" style="width: 38%"></div>
         </div>
+      </div>
+    </section>
+
+    <!-- Live Market & Top News Feed Section (Visible in BOTH Full & Widget Views!) -->
+    <section class="bg-card border border-gray-800 rounded-xl p-4 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></span>
+          <h2 class="text-sm sm:text-base font-semibold text-white">Live Headlines</h2>
+          <span id="newsSourceBadge" class="text-[11px] px-2 py-0.5 rounded bg-gray-800 text-gray-400 font-mono">Market & Top News</span>
+        </div>
+        <div class="flex items-center gap-1.5 text-xs">
+          <button onclick="setNewsCategory('market')" id="newsTabMarket" class="px-2.5 py-1 rounded bg-indigo-600 text-white font-medium cursor-pointer">Market</button>
+          <button onclick="setNewsCategory('general')" id="newsTabGeneral" class="px-2.5 py-1 rounded bg-gray-800 text-gray-400 hover:text-white cursor-pointer">World / Top</button>
+          <button onclick="fetchLiveNews()" class="p-1.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-300 cursor-pointer" title="Refresh Headlines">↻</button>
+        </div>
+      </div>
+      <div id="newsFeedList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+        <div class="text-xs text-gray-400 py-2">Loading live headlines...</div>
       </div>
     </section>
 
@@ -316,33 +354,40 @@
     </div>
   </div>
 
-  <!-- Modal: Live Market Data API Settings -->
+  <!-- Modal: Live Market Data, Weather & News Settings -->
   <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-card border border-gray-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-3">
-        <h3 class="text-lg font-bold text-white">Real-Time Market Feed Settings</h3>
+        <h3 class="text-lg font-bold text-white">Feed & Weather Settings</h3>
         <button onclick="closeSettingsModal()" class="text-gray-400 hover:text-white text-xl leading-none cursor-pointer">&times;</button>
       </div>
       <p class="text-xs text-gray-400 mb-4 leading-relaxed">
-        By default, PulseFolio runs a realistic real-time market tick simulation starting from your screenshot snapshot. To stream live exchange quotes, enter a free API key from <a href="https://finnhub.io/" target="_blank" class="text-indigo-400 underline">Finnhub.io</a> (recommended, 60 calls/min free).
+        Weather runs automatically via Open-Meteo (free, no key needed). Add your <a href="https://finnhub.io/" target="_blank" class="text-indigo-400 underline">Finnhub.io</a> key below to unlock both live stock quotes and real-time Finnhub market news.
       </p>
       <div class="space-y-4">
         <div>
-          <label class="block text-xs text-gray-400 mb-1">Data Provider</label>
+          <label class="block text-xs text-gray-400 mb-1">Market & News Provider</label>
           <select id="apiProvider" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none">
-            <option value="simulated">Built-in Live Tick Simulator</option>
-            <option value="finnhub">Finnhub.io (Free Real-Time API)</option>
+            <option value="simulated">Built-in Tick Simulator + Live RSS News</option>
+            <option value="finnhub">Finnhub.io (Live Quotes + Finnhub News)</option>
             <option value="alphavantage">Alpha Vantage API</option>
           </select>
         </div>
         <div>
           <label class="block text-xs text-gray-400 mb-1">API Key</label>
-          <input id="apiKeyInput" type="password" placeholder="Paste your API key here..." class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white font-mono focus:border-indigo-500 focus:outline-none" />
+          <input id="apiKeyInput" type="password" placeholder="Paste your Finnhub API key here..." class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white font-mono focus:border-indigo-500 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">Weather Location Mode</label>
+          <select id="weatherMode" class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none">
+            <option value="erie">Erie, PA (42.13°N, 80.09°W)</option>
+            <option value="gps">Auto-Detect Device GPS</option>
+          </select>
         </div>
         <div id="apiTestStatus" class="text-xs hidden rounded-lg p-2.5"></div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeSettingsModal()" class="px-4 py-2 rounded-lg text-xs font-medium bg-gray-800 text-gray-300 hover:bg-gray-700 cursor-pointer">Close</button>
-          <button type="button" onclick="saveApiSettings()" class="px-4 py-2 rounded-lg text-xs font-medium bg-emerald-600 text-white hover:bg-emerald-500 cursor-pointer">Save & Sync Live Quotes</button>
+          <button type="button" onclick="saveApiSettings()" class="px-4 py-2 rounded-lg text-xs font-medium bg-emerald-600 text-white hover:bg-emerald-500 cursor-pointer">Save & Sync All</button>
         </div>
       </div>
     </div>
@@ -363,9 +408,10 @@
     ];
 
     let holdings = JSON.parse(localStorage.getItem('pulsefolio_holdings_v1')) || structuredClone(INITIAL_HOLDINGS);
-    let apiConfig = JSON.parse(localStorage.getItem('pulsefolio_api_v1')) || { provider: 'simulated', key: '' };
+    let apiConfig = JSON.parse(localStorage.getItem('pulsefolio_api_v1')) || { provider: 'simulated', key: '', weatherMode: 'erie' };
     let isLive = true;
     let activeFilter = 'ALL';
+    let newsCategory = 'market';
     let sortState = { key: 'marketValue', asc: false };
     let priceHistory = [];
     let timeLabels = [];
@@ -386,6 +432,140 @@
       return sign + val.toFixed(2) + '%';
     }
 
+    // --- WEATHER MODULE (Open-Meteo Free Keyless API) ---
+    function decodeWmoWeather(code) {
+      if (code === 0) return { label: 'Clear Sky', icon: '☀️' };
+      if (code <= 3) return { label: 'Partly Cloudy', icon: '⛅' };
+      if (code <= 48) return { label: 'Foggy', icon: '🌫️' };
+      if (code <= 67) return { label: 'Rain', icon: '🌧️' };
+      if (code <= 77) return { label: 'Snow', icon: '❄️' };
+      if (code <= 82) return { label: 'Rain Showers', icon: '🌦️' };
+      if (code <= 86) return { label: 'Snow Showers', icon: '🌨️' };
+      if (code >= 95) return { label: 'Thunderstorm', icon: '⛈️' };
+      return { label: 'Cloudy', icon: '☁️' };
+    }
+
+    async function fetchWeather(manualClick = false) {
+      let lat = 42.1292;
+      let lon = -80.0851;
+      let locLabel = 'Erie, PA Weather';
+
+      if (apiConfig.weatherMode === 'gps' && navigator.geolocation) {
+        try {
+          const pos = await new Promise((resolve, reject) =>
+            navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 6000 })
+          );
+          lat = pos.coords.latitude;
+          lon = pos.coords.longitude;
+          locLabel = `Local (${lat.toFixed(2)}, ${lon.toFixed(2)})`;
+        } catch (e) {
+          locLabel = 'Erie, PA (GPS Fallback)';
+        }
+      }
+
+      document.getElementById('weatherLocationLabel').textContent = locLabel;
+
+      try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data && data.current) {
+          const temp = Math.round(data.current.temperature_2m);
+          const wind = Math.round(data.current.wind_speed_10m);
+          const wmo = decodeWmoWeather(data.current.weather_code);
+          const high = data.daily?.temperature_2m_max?.[0] !== undefined ? Math.round(data.daily.temperature_2m_max[0]) : '--';
+          const low = data.daily?.temperature_2m_min?.[0] !== undefined ? Math.round(data.daily.temperature_2m_min[0]) : '--';
+
+          document.getElementById('weatherTemp').textContent = `${temp}°F`;
+          document.getElementById('weatherCondition').textContent = wmo.label;
+          document.getElementById('weatherIcon').textContent = wmo.icon;
+          document.getElementById('weatherHighLow').textContent = `H: ${high}° L: ${low}°`;
+          document.getElementById('weatherWind').textContent = `Wind: ${wind} mph`;
+        }
+      } catch (err) {
+        document.getElementById('weatherCondition').textContent = 'Offline';
+      }
+    }
+
+    // --- LIVE NEWS MODULE (Finnhub News API + Free Keyless RSS-to-JSON Fallback) ---
+    function setNewsCategory(cat) {
+      newsCategory = cat;
+      const btnM = document.getElementById('newsTabMarket');
+      const btnG = document.getElementById('newsTabGeneral');
+      if (cat === 'market') {
+        btnM.className = 'px-2.5 py-1 rounded bg-indigo-600 text-white font-medium cursor-pointer';
+        btnG.className = 'px-2.5 py-1 rounded bg-gray-800 text-gray-400 hover:text-white cursor-pointer';
+      } else {
+        btnG.className = 'px-2.5 py-1 rounded bg-indigo-600 text-white font-medium cursor-pointer';
+        btnM.className = 'px-2.5 py-1 rounded bg-gray-800 text-gray-400 hover:text-white cursor-pointer';
+      }
+      fetchLiveNews();
+    }
+
+    function timeAgo(unixSec) {
+      const diff = Math.max(1, Math.floor(Date.now() / 1000 - unixSec));
+      if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+      if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+      return `${Math.floor(diff / 86400)}d ago`;
+    }
+
+    async function fetchLiveNews() {
+      const container = document.getElementById('newsFeedList');
+      const badge = document.getElementById('newsSourceBadge');
+      const isWidget = document.body.classList.contains('widget-mode');
+      const limit = isWidget ? 3 : 6;
+
+      // 1. If Finnhub API key is configured, pull directly from Finnhub /news
+      if (apiConfig.provider === 'finnhub' && apiConfig.key) {
+        try {
+          const fhCat = newsCategory === 'market' ? 'general' : 'top news';
+          const res = await fetch(`https://finnhub.io/api/v1/news?category=${encodeURIComponent(fhCat)}&token=${encodeURIComponent(apiConfig.key)}`);
+          const items = await res.json();
+          if (Array.isArray(items) && items.length > 0) {
+            badge.textContent = 'Finnhub Live Wire';
+            container.innerHTML = items.slice(0, limit).map(n => `
+              <a href="${n.url}" target="_blank" rel="noopener noreferrer" class="block bg-gray-900/80 hover:bg-cardHover border border-gray-800 rounded-lg p-3 transition">
+                <div class="flex items-center justify-between text-[11px] text-indigo-400 font-mono mb-1">
+                  <span class="truncate">${n.source || 'MarketWire'}</span>
+                  <span class="text-gray-500 shrink-0 ml-2">${timeAgo(n.datetime)}</span>
+                </div>
+                <div class="text-xs font-medium text-gray-100 line-clamp-2 leading-snug">${n.headline}</div>
+              </a>
+            `).join('');
+            return;
+          }
+        } catch (e) {}
+      }
+
+      // 2. Keyless live fallback via rss2json (Yahoo Finance / CNBC / BBC Top Stories)
+      try {
+        const rssUrl = newsCategory === 'market'
+          ? 'https://feeds.finance.yahoo.com/rss/2.0/headline?s=FUN,IVV,BND,IEF&region=US&lang=en-US'
+          : 'https://feeds.bbci.co.uk/news/world/rss.xml';
+        const res = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`);
+        const data = await res.json();
+        if (data && Array.isArray(data.items) && data.items.length > 0) {
+          badge.textContent = newsCategory === 'market' ? 'Yahoo Finance Live' : 'World Headlines';
+          container.innerHTML = data.items.slice(0, limit).map(item => {
+            const pubSec = item.pubDate ? Math.floor(new Date(item.pubDate.replace(' ', 'T') + 'Z').getTime() / 1000) : Math.floor(Date.now() / 1000);
+            return `
+              <a href="${item.link}" target="_blank" rel="noopener noreferrer" class="block bg-gray-900/80 hover:bg-cardHover border border-gray-800 rounded-lg p-3 transition">
+                <div class="flex items-center justify-between text-[11px] text-emerald-400 font-mono mb-1">
+                  <span class="truncate">${item.author || (newsCategory === 'market' ? 'Market Feed' : 'Top News')}</span>
+                  <span class="text-gray-500 shrink-0 ml-2">${isNaN(pubSec) ? 'Live' : timeAgo(pubSec)}</span>
+                </div>
+                <div class="text-xs font-medium text-gray-100 line-clamp-2 leading-snug">${item.title}</div>
+              </a>
+            `;
+          }).join('');
+          return;
+        }
+      } catch (e) {}
+
+      container.innerHTML = `<div class="text-xs text-gray-400 col-span-full">Unable to reach news feed right now. Check connection or Finnhub key in Settings.</div>`;
+    }
+
+    // --- PORTFOLIO METRICS & RENDER ---
     function computeMetrics() {
       let totalValue = 0;
       let totalCost = 0;
@@ -445,7 +625,7 @@
       gainEl.textContent = fmtSignedCurrency(data.totalGain);
       gainBadge.textContent = fmtPct(data.totalGainPct);
       const gainPos = data.totalGain >= -0.001;
-      gainEl.className = `text-xl sm:text-3xl font-bold font-mono tabular-nums ${gainPos ? 'text-emerald-400' : 'text-rose-400'}`;
+      gainEl.className = `text-xl sm:text-2xl font-bold font-mono tabular-nums ${gainPos ? 'text-emerald-400' : 'text-rose-400'}`;
       gainBadge.className = `px-1.5 py-0.5 rounded text-[11px] font-mono font-semibold ${gainPos ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-400'}`;
 
       const dayEl = document.getElementById('kpiDayGain');
@@ -453,7 +633,7 @@
       dayEl.textContent = fmtSignedCurrency(data.totalDayChange);
       dayBadge.textContent = fmtPct(data.totalDayChangePct);
       const dayPos = data.totalDayChange >= -0.001;
-      dayEl.className = `text-xl sm:text-3xl font-bold font-mono tabular-nums ${dayPos ? 'text-emerald-400' : 'text-rose-400'}`;
+      dayEl.className = `text-xl sm:text-2xl font-bold font-mono tabular-nums ${dayPos ? 'text-emerald-400' : 'text-rose-400'}`;
       dayBadge.className = `px-1.5 py-0.5 rounded text-[11px] font-mono font-semibold ${dayPos ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-400'}`;
 
       document.getElementById('kpiBondPct').textContent = data.bondPct.toFixed(1) + '%';
@@ -780,6 +960,7 @@
         : !document.body.classList.contains('widget-mode');
       document.body.classList.toggle('widget-mode', isWidget);
       document.getElementById('widgetToggleLabel').textContent = isWidget ? 'Full View' : 'Widget View';
+      fetchLiveNews();
     }
 
     function setFilter(cat) {
@@ -870,6 +1051,7 @@
     function openSettingsModal() {
       document.getElementById('apiProvider').value = apiConfig.provider;
       document.getElementById('apiKeyInput').value = apiConfig.key;
+      document.getElementById('weatherMode').value = apiConfig.weatherMode || 'erie';
       document.getElementById('apiTestStatus').classList.add('hidden');
       document.getElementById('settingsModal').classList.remove('hidden');
     }
@@ -878,24 +1060,27 @@
     async function saveApiSettings() {
       const provider = document.getElementById('apiProvider').value;
       const key = document.getElementById('apiKeyInput').value.trim();
+      const weatherMode = document.getElementById('weatherMode').value;
       const statusEl = document.getElementById('apiTestStatus');
 
-      apiConfig = { provider, key };
+      apiConfig = { provider, key, weatherMode };
       localStorage.setItem('pulsefolio_api_v1', JSON.stringify(apiConfig));
 
       const statusText = document.getElementById('liveStatusText');
       if (provider === 'simulated' || !key) {
         statusText.textContent = 'Simulated Live';
+        fetchWeather();
+        fetchLiveNews();
         closeSettingsModal();
         startTickerLoop();
         return;
       }
 
       statusEl.className = 'text-xs rounded-lg p-2.5 bg-indigo-500/10 text-indigo-300 border border-indigo-500/20';
-      statusEl.textContent = 'Syncing live quotes for all 10 tickers...';
+      statusEl.textContent = 'Syncing live quotes, weather & news...';
       statusEl.classList.remove('hidden');
 
-      await runMarketTick();
+      await Promise.all([runMarketTick(), fetchWeather(), fetchLiveNews()]);
       statusText.textContent = `${provider.toUpperCase()} Live`;
       startTickerLoop();
       setTimeout(closeSettingsModal, 700);
@@ -907,11 +1092,15 @@
       }
       initCharts();
       renderDashboard();
+      fetchWeather();
+      fetchLiveNews();
       if (apiConfig.provider !== 'simulated' && apiConfig.key) {
         document.getElementById('liveStatusText').textContent = `${apiConfig.provider.toUpperCase()} Live`;
         runMarketTick();
       }
       startTickerLoop();
+      // Refresh weather & headlines every 15 minutes
+      setInterval(() => { fetchWeather(); fetchLiveNews(); }, 900000);
     });
   </script>
 </body>
