@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0f1a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Portfolio Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            navy: { 950: '#0a0f1a', 900: '#0f172a', 800: '#1e293b', 700: '#334155' },
+            oled: { 950: '#000000', 900: '#0a0a0a', 800: '#121212', 700: '#1a1a1a' },
+            slate: { 950: '#0f1419', 900: '#1a2332', 800: '#243447', 700: '#2f4055' }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg-primary: #0a0f1a;
+      --bg-card: #0f172a;
+      --bg-elevated: #1e293b;
+      --accent: #3b82f6;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --border: #1e293b;
+    }
+    [data-theme="oled"] {
+      --bg-primary: #000000;
+      --bg-card: #0a0a0a;
+      --bg-elevated: #121212;
+      --border: #1a1a1a;
+    }
+    [data-theme="slate"] {
+      --bg-primary: #0f1419;
+      --bg-card: #1a2332;
+      --bg-elevated: #243447;
+      --border: #2f4055;
+    }
+    body {
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+    }
+    .elevated { background: var(--bg-elevated); }
+    .accent { color: var(--accent); }
+    .bg-accent { background: var(--accent); }
+    .border-accent { border-color: var(--accent); }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      padding: 0.25rem 0.625rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+    .pill-live { background: rgba(34, 197, 94, 0.15); color: #4ade80; }
+    .pill-offline { background: rgba(148, 163, 184, 0.15); color: #94a3b8; }
+    .pill-error { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.375rem;
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.5rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: all 0.15s;
+      border: 1px solid transparent;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-secondary);
+      border-color: var(--border);
+    }
+    .btn-ghost:hover { background: var(--bg-elevated); color: var(--text-primary); }
+    .btn-accent {
+      background: var(--accent);
+      color: white;
+    }
+    .btn-accent:hover { filter: brightness(1.1); }
+    .btn-icon {
+      width: 2.25rem;
+      height: 2.25rem;
+      padding: 0;
+      border-radius: 0.5rem;
+    }
+    .input {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      border-radius: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.875rem;
+      width: 100%;
+      outline: none;
+    }
+    .input:focus { border-color: var(--accent); }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 50;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 1rem;
+    }
+    @media (min-width: 640px) {
+      .modal-backdrop { align-items: center; }
+    }
+    .modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      width: 100%;
+      max-width: 32rem;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+    }
+    .tab {
+      padding: 0.5rem 1rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+    }
+    .tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+    .sortable th { cursor: pointer; user-select: none; }
+    .sortable th:hover { color: var(--accent); }
+    .positive { color: #4ade80; }
+    .negative { color: #f87171; }
+    .density-compact .card { padding: 0.75rem; }
+    .density-compact table { font-size: 0.75rem; }
+    .density-compact .kpi-value { font-size: 1.25rem; }
+    [data-widget="1"] .full-only { display: none !important; }
+    [data-widget="1"] .widget-only { display: block !important; }
+    .widget-only { display: none; }
+    .news-item { border-bottom: 1px solid var(--border); }
+    .news-item:last-child { border-bottom: none; }
+    .spinner {
+      width: 1rem;
+      height: 1rem;
+      border: 2px solid transparent;
+      border-top-color: currentColor;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .ocr-preview img { max-height: 120px; object-fit: contain; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  </style>
+</head>
+<body class="min-h-screen antialiased" data-theme="navy" data-widget="0">
+  <!-- Header -->
+  <header class="sticky top-0 z-40 card border-b px-3 py-2 sm:px-4">
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <h1 id="dashTitle" class="text-base sm:text-lg font-semibold truncate">Portfolio</h1>
+        <span id="connStatus" class="pill pill-offline shrink-0">
+          <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
+          <span id="connText">Static</span>
+        </span>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btnSync" class="btn btn-ghost btn-icon" title="Sync prices" aria-label="Sync">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+        </button>
+        <button id="btnWidget" class="btn btn-ghost btn-icon" title="Widget view" aria-label="Widget">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"/></svg>
+        </button>
+        <button id="btnScan" class="btn btn-ghost btn-icon full-only" title="Scan screenshot" aria-label="Scan">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        </button>
+        <button id="btnTrade" class="btn btn-ghost btn-icon full-only" title="Log trade" aria-label="Trade">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
+        </button>
+        <button id="btnSettings" class="btn btn-ghost btn-icon" title="Settings" aria-label="Settings">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="p-3 sm:p-4 space-y-3 sm:space-y-4 max-w-6xl mx-auto pb-8">
+    <!-- KPI & Weather Row -->
+    <section class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-3">
+      <div class="card rounded-xl p-3 sm:p-4 col-span-1">
+        <div class="text-xs text-slate-400 mb-1">Market Value</div>
+        <div id="kpiValue" class="kpi-value text-xl sm:text-2xl font-bold tracking-tight">$0.00</div>
+        <div id="kpiCost" class="text-xs text-slate-500 mt-0.5">Cost $0.00</div>
+      </div>
+      <div class="card rounded-xl p-3 sm:p-4 col-span-1">
+        <div class="text-xs text-slate-400 mb-1">Total Return</div>
+        <div id="kpiReturn" class="kpi-value text-xl sm:text-2xl font-bold tracking-tight">$0.00</div>
+        <div id="kpiReturnPct" class="text-xs mt-0.5">0.00%</div>
+      </div>
+      <div class="card rounded-xl p-3 sm:p-4 col-span-1 full-only">
+        <div class="text-xs text-slate-400 mb-1">Day Change</div>
+        <div id="kpiDay" class="kpi-value text-xl sm:text-2xl font-bold tracking-tight">—</div>
+        <div id="kpiDayPct" class="text-xs text-slate-500 mt-0.5">vs prev close</div>
+      </div>
+      <div class="card rounded-xl p-3 sm:p-4 col-span-1 full-only">
+        <div class="text-xs text-slate-400 mb-1">Asset Split</div>
+        <div class="flex items-center gap-2 mt-1">
+          <div class="flex-1">
+            <div class="h-2 rounded-full bg-slate-700 overflow-hidden">
+              <div id="splitBar" class="h-full bg-blue-500 rounded-full" style="width:50%"></div>
+            </div>
+            <div class="flex justify-between text-[10px] text-slate-500 mt-1">
+              <span id="splitStock">Stock 50%</span>
+              <span id="splitBond">Bond 50%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card rounded-xl p-3 sm:p-4 col-span-2 sm:col-span-1">
+        <div class="flex items-start justify-between">
+          <div>
+            <div class="text-xs text-slate-400 mb-1">Weather</div>
+            <div id="weatherTemp" class="text-xl sm:text-2xl font-bold">—</div>
+            <div id="weatherDesc" class="text-xs text-slate-500 truncate">Loading…</div>
+          </div>
+          <div id="weatherIcon" class="text-2xl">☁️</div>
+        </div>
+        <div id="weatherLoc" class="text-[10px] text-slate-500 mt-1 truncate">Erie, PA</div>
+      </div>
+    </section>
+
+    <!-- Live Headlines -->
+    <section class="card rounded-xl overflow-hidden">
+      <div class="flex items-center border-b border-slate-800 px-1">
+        <button class="tab active" data-tab="local">Local</button>
+        <button class="tab" data-tab="market">Market</button>
+        <button class="tab" data-tab="world">World / Top</button>
+        <button id="btnRefreshNews" class="ml-auto btn btn-ghost btn-icon mr-1" title="Refresh news">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+        </button>
+      </div>
+      <div id="newsList" class="divide-y divide-slate-800/50">
+        <div class="p-4 text-sm text-slate-500 text-center">Loading headlines…</div>
+      </div>
+    </section>
+
+    <!-- Analytics (Full only) -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 full-only">
+      <div class="card rounded-xl p-3 sm:p-4">
+        <h2 class="text-sm font-medium text-slate-300 mb-3">Valuation History</h2>
+        <div class="h-48 sm:h-56">
+          <canvas id="chartHistory"></canvas>
+        </div>
+      </div>
+      <div class="card rounded-xl p-3 sm:p-4">
+        <h2 class="text-sm font-medium text-slate-300 mb-3">Allocation</h2>
+        <div class="h-48 sm:h-56 flex items-center justify-center">
+          <canvas id="chartAlloc"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Holdings Table -->
+    <section class="card rounded-xl overflow-hidden">
+      <div class="flex items-center justify-between px-3 py-2 border-b border-slate-800">
+        <h2 class="text-sm font-medium text-slate-300">Holdings</h2>
+        <input id="filterHoldings" type="search" placeholder="Filter…" class="input w-28 sm:w-40 text-xs py-1" />
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm sortable">
+          <thead>
+            <tr class="text-left text-xs text-slate-500 border-b border-slate-800">
+              <th class="px-3 py-2" data-sort="ticker">Ticker</th>
+              <th class="px-3 py-2" data-sort="shares">Shares</th>
+              <th class="px-3 py-2 full-only" data-sort="cost">Cost</th>
+              <th class="px-3 py-2" data-sort="price">Price</th>
+              <th class="px-3 py-2" data-sort="value">Value</th>
+              <th class="px-3 py-2 full-only" data-sort="return">Return</th>
+              <th class="px-3 py-2 full-only" data-sort="class">Class</th>
+            </tr>
+          </thead>
+          <tbody id="holdingsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Position Cost Ledger (Full only) -->
+    <section class="card rounded-xl overflow-hidden full-only">
+      <div class="px-3 py-2 border-b border-slate-800">
+        <h2 class="text-sm font-medium text-slate-300">Position Cost Ledger</h2>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-left text-xs text-slate-500 border-b border-slate-800">
+              <th class="px-3 py-2">Date</th>
+              <th class="px-3 py-2">Ticker</th>
+              <th class="px-3 py-2">Action</th>
+              <th class="px-3 py-2">Shares</th>
+              <th class="px-3 py-2">Cost</th>
+              <th class="px-3 py-2">Notes</th>
+            </tr>
+          </thead>
+          <tbody id="ledgerBody">
+            <tr><td colspan="6" class="px-3 py-4 text-center text-slate-500 text-sm">No trades logged yet</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Settings Modal -->
+  <div id="modalSettings" class="modal-backdrop hidden">
+    <div class="modal p-4 sm:p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-semibold">Settings</h2>
+        <button class="btn btn-ghost btn-icon modal-close" data-modal="modalSettings">✕</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="text-xs text-slate-400 block mb-1">Dashboard Title</label>
+          <input id="setTitle" type="text" class="input" value="Portfolio" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-400 block mb-1">Theme</label>
+          <select id="setTheme" class="input">
+            <option value="navy">Midnight Navy</option>
+            <option value="oled">OLED Black</option>
+            <option value="slate">Cool Slate</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs text-slate-400 block mb-1">Accent Color</label>
+          <input id="setAccent" type="color" value="#3b82f6" class="h-9 w-full rounded cursor-pointer" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-400 block mb-1">Density</label>
+          <select id="setDensity" class="input">
+            <option value="comfortable">Comfortable</option>
+            <option value="compact">Compact</option>
+          </select>
+        </div>
+        <div class="border-t border-slate-800 pt-3">
+          <label class="text-xs text-slate-400 block mb-1">Finnhub API Key</label>
+          <input id="setFinnhub" type="password" class="input" placeholder="Optional — enables live prices & news" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-400 block mb-1">Alpha Vantage API Key</label>
+          <input id="setAlpha" type="password" class="input" placeholder="Optional fallback" />
+        </div>
+        <div class="border-t border-slate-800 pt-3">
+          <label class="text-xs text-slate-400 block mb-1">Weather Location</label>
+          <select id="setWeatherMode" class="input mb-2">
+            <option value="erie">Erie, PA (default)</option>
+            <option value="gps">Device GPS</option>
+            <option value="custom">Custom city / coords</option>
+          </select>
+          <input id="setWeatherCustom" type="text" class="input hidden" placeholder="City name or lat,lon" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-400 block mb-1">Temperature Unit</label>
+          <select id="setTempUnit" class="input">
+            <option value="f">Fahrenheit (°F)</option>
+            <option value="c">Celsius (°C)</option>
+          </select>
+        </div>
+        <div class="border-t border-slate-800 pt-3">
+          <label class="text-xs text-slate-400 block mb-2">Module Visibility</label>
+          <label class="flex items-center gap-2 text-sm mb-1"><input type="checkbox" id="visCharts" checked /> Charts</label>
+          <label class="flex items-center gap-2 text-sm mb-1"><input type="checkbox" id="visLedger" checked /> Cost Ledger</label>
+          <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="visNews" checked /> Headlines</label>
+        </div>
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button id="btnSaveSettings" class="btn btn-accent flex-1">Save</button>
+        <button class="btn btn-ghost modal-close" data-modal="modalSettings">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Trade Modal -->
+  <div id="modalTrade" class="modal-backdrop hidden">
+    <div class="modal p-4 sm:p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-semibold">Log Trade</h2>
+        <button class="btn btn-ghost btn-icon modal-close" data-modal="modalTrade">✕</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="text-xs text-slate-400 block mb-1">Ticker</label>
+          <input id="tradeTicker" type="text" class="input uppercase" placeholder="e.g. VEA" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">Action</label>
+            <select id="tradeAction" class="input">
+              <option value="buy">Buy (+)</option>
+              <option value="sell">Sell (−)</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">Shares</label>
+            <input id="tradeShares" type="number" step="any" min="0" class="input" placeholder="0.00" />
+          </div>
+        </div>
+        <div>
+          <label class="text-xs text-slate-400 block mb-1">Total Cost / Proceeds ($)</label>
+          <input id="tradeCost" type="number" step="0.01" class="input" placeholder="0.00" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-400 block mb-1">Notes (optional)</label>
+          <input id="tradeNotes" type="text" class="input" placeholder="" />
+        </div>
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button id="btnSubmitTrade" class="btn btn-accent flex-1">Record Trade</button>
+        <button class="btn btn-ghost modal-close" data-modal="modalTrade">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OCR Scan Modal -->
+  <div id="modalScan" class="modal-backdrop hidden">
+    <div class="modal p-4 sm:p-5 space-y-4 max-w-lg">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-semibold">Scan Screenshot</h2>
+        <button class="btn btn-ghost btn-icon modal-close" data-modal="modalScan">✕</button>
+      </div>
+      <div>
+        <label class="text-xs text-slate-400 block mb-1">Upload brokerage screenshot(s)</label>
+        <input id="ocrFiles" type="file" accept="image/*" multiple class="input text-xs" />
+      </div>
+      <div id="ocrStatus" class="text-sm text-slate-400 hidden"></div>
+      <div id="ocrPreview" class="ocr-preview space-y-2 hidden"></div>
+      <div id="ocrResults" class="hidden">
+        <div class="text-xs text-slate-400 mb-2">Parsed rows — edit before applying</div>
+        <div class="overflow-x-auto max-h-48 border border-slate-800 rounded-lg">
+          <table class="w-full text-xs">
+            <thead>
+              <tr class="text-left text-slate-500 border-b border-slate-800">
+                <th class="px-2 py-1">Ticker</th>
+                <th class="px-2 py-1">Shares</th>
+                <th class="px-2 py-1">Cost/Price</th>
+                <th class="px-2 py-1">Type</th>
+              </tr>
+            </thead>
+            <tbody id="ocrTableBody"></tbody>
+          </table>
+        </div>
+        <div class="flex gap-2 mt-3">
+          <button id="btnOcrAdd" class="btn btn-accent flex-1 text-xs">Add to Existing</button>
+          <button id="btnOcrOverwrite" class="btn btn-ghost flex-1 text-xs">Overwrite Positions</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Price Modal (inline click) -->
+  <div id="modalEditPrice" class="modal-backdrop hidden">
+    <div class="modal p-4 sm:p-5 space-y-4 max-w-xs">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-semibold">Edit Price</h2>
+        <button class="btn btn-ghost btn-icon modal-close" data-modal="modalEditPrice">✕</button>
+      </div>
+      <div>
+        <label class="text-xs text-slate-400 block mb-1">Ticker</label>
+        <input id="editTicker" type="text" class="input" readonly />
+      </div>
+      <div>
+        <label class="text-xs text-slate-400 block mb-1">Price ($)</label>
+        <input id="editPrice" type="number" step="0.01" min="0" class="input" />
+      </div>
+      <div class="flex gap-2">
+        <button id="btnSavePrice" class="btn btn-accent flex-1">Save</button>
+        <button class="btn btn-ghost modal-close" data-modal="modalEditPrice">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ─── Initial Data ───────────────────────────────────────────────
+    const DEFAULT_HOLDINGS = [
+      { ticker: 'FUN',  class: 'US Equity',     shares: 2.00, costBasis: 20.62, price: 10.23, prevClose: 10.38 },
+      { ticker: 'BNDX', class: 'Fixed Income',  shares: 0.35, costBasis: 16.99, price: 48.54, prevClose: 48.54 },
+      { ticker: 'IEF',  class: 'Fixed Income',  shares: 0.16, costBasis: 15.00, price: 93.75, prevClose: 93.75 },
+      { ticker: 'VMBS', class: 'Fixed Income',  shares: 0.26, costBasis: 12.01, price: 46.19, prevClose: 46.19 },
+      { ticker: 'IGIB', class: 'Fixed Income',  shares: 0.24, costBasis: 12.00, price: 50.00, prevClose: 50.00 },
+      { ticker: 'IVV',  class: 'US Equity',     shares: 0.01, costBasis: 6.00,  price: 600.00, prevClose: 600.00 },
+      { ticker: 'VEA',  class: 'Intl Equity',   shares: 0.06, costBasis: 4.00,  price: 66.67, prevClose: 66.67 },
+      { ticker: 'IJH',  class: 'US Equity',     shares: 0.03, costBasis: 2.00,  price: 66.67, prevClose: 66.67 },
+      { ticker: 'IJR',  class: 'US Equity',     shares: 0.01, costBasis: 1.00,  price: 100.00, prevClose: 100.00 },
+      { ticker: 'VWO',  class: 'Intl Equity',   shares: 0.02, costBasis: 1.00,  price: 50.00, prevClose: 50.00 }
+    ];
+
+    const ASSET_CLASS_COLORS = {
+      'US Equity': '#3b82f6',
+      'Intl Equity': '#8b5cf6',
+      'Fixed Income': '#22c55e'
+    };
+
+    // ─── State ──────────────────────────────────────────────────────
+    let state = {
+      holdings: [],
+      ledger: [],
+      history: [],
+      settings: {
+        title: 'Portfolio',
+        theme: 'navy',
+        accent: '#3b82f6',
+        density: 'comfortable',
+        finnhubKey: '',
+        alphaKey: '',
+        weatherMode: 'erie',
+        weatherCustom: '',
+        tempUnit: 'f',
+        visCharts: true,
+        visLedger: true,
+        visNews: true
+      },
+      sort: { key: 'value', dir: -1 },
+      newsTab: 'local',
+      pollTimer: null,
+      widget: false
+    };
+
+    let chartHistory = null;
+    let chartAlloc = null;
+
+    // ─── Persistence ────────────────────────────────────────────────
+    function loadState() {
+      try {
+        const raw = localStorage.getItem('pd_state');
+        if (raw) {
+          const saved = JSON.parse(raw);
+          if (saved.holdings && saved.holdings.length) state.holdings = saved.holdings;
+          if (saved.ledger) state.ledger = saved.ledger;
+          if (saved.history) state.history = saved.history;
+          if (saved.settings) Object.assign(state.settings, saved.settings);
+        }
+      } catch (e) {}
+      if (!state.holdings.length) {
+        state.holdings = DEFAULT_HOLDINGS.map(h => ({ ...h }));
+      }
+      if (!state.history.length) {
+        const total = calcTotals().value;
+        state.history = [{ t: Date.now() - 86400000 * 6, v: total * 0.98 }, { t: Date.now(), v: total }];
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem('pd_state', JSON.stringify({
+        holdings: state.holdings,
+        ledger: state.ledger,
+        history: state.history.slice(-60),
+        settings: state.settings
+      }));
+    }
+
+    // ─── Calculations ───────────────────────────────────────────────
+    function calcTotals() {
+      let value = 0, cost = 0, day = 0;
+      let stock = 0, bond = 0;
+      state.holdings.forEach(h => {
+        const v = h.shares * h.price;
+        const c = h.costBasis;
+        value += v;
+        cost += c;
+        if (h.prevClose != null) day += h.shares * (h.price - h.prevClose);
+        if (h.class === 'Fixed Income') bond += v;
+        else stock += v;
+      });
+      return { value, cost, day, stock, bond, ret: value - cost, retPct: cost ? ((value - cost) / cost) * 100 : 0 };
+    }
+
+    // ─── Render ─────────────────────────────────────────────────────
+    function fmt(n, d = 2) {
+      return (n ?? 0).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+    }
+    function fmtMoney(n) { return '$' + fmt(n); }
+    function fmtPct(n) { return (n >= 0 ? '+' : '') + fmt(n) + '%'; }
+
+    function applyTheme() {
+      document.body.dataset.theme = state.settings.theme;
+      document.documentElement.style.setProperty('--accent', state.settings.accent);
+      document.body.classList.toggle('density-compact', state.settings.density === 'compact');
+      document.getElementById('dashTitle').textContent = state.settings.title;
+      document.title = state.settings.title;
+    }
+
+    function setWidget(on) {
+      state.widget = !!on;
+      document.body.dataset.widget = on ? '1' : '0';
+      const url = new URL(location.href);
+      if (on) url.searchParams.set('widget', '1');
+      else url.searchParams.delete('widget');
+      history.replaceState(null, '', url);
+      renderAll();
+    }
+
+    function renderKPIs() {
+      const t = calcTotals();
+      document.getElementById('kpiValue').textContent = fmtMoney(t.value);
+      document.getElementById('kpiCost').textContent = 'Cost ' + fmtMoney(t.cost);
+      const retEl = document.getElementById('kpiReturn');
+      retEl.textContent = (t.ret >= 0 ? '+' : '') + fmtMoney(t.ret);
+      retEl.className = 'kpi-value text-xl sm:text-2xl font-bold tracking-tight ' + (t.ret >= 0 ? 'positive' : 'negative');
+      const pctEl = document.getElementById('kpiReturnPct');
+      pctEl.textContent = fmtPct(t.retPct);
+      pctEl.className = 'text-xs mt-0.5 ' + (t.ret >= 0 ? 'positive' : 'negative');
+
+      const dayEl = document.getElementById('kpiDay');
+      if (t.day !== 0 || state.holdings.some(h => h.prevClose != null && h.prevClose !== h.price)) {
+        dayEl.textContent = (t.day >= 0 ? '+' : '') + fmtMoney(t.day);
+        dayEl.className = 'kpi-value text-xl sm:text-2xl font-bold tracking-tight ' + (t.day >= 0 ? 'positive' : 'negative');
+      } else {
+        dayEl.textContent = '—';
+        dayEl.className = 'kpi-value text-xl sm:text-2xl font-bold tracking-tight text-slate-500';
+      }
+
+      const totalAB = t.stock + t.bond || 1;
+      const stockPct = (t.stock / totalAB) * 100;
+      document.getElementById('splitBar').style.width = stockPct + '%';
+      document.getElementById('splitStock').textContent = 'Stock ' + Math.round(stockPct) + '%';
+      document.getElementById('splitBond').textContent = 'Bond ' + Math.round(100 - stockPct) + '%';
+    }
+
+    function renderHoldings() {
+      const filter = (document.getElementById('filterHoldings').value || '').toUpperCase();
+      let rows = state.holdings.slice();
+      if (filter) rows = rows.filter(h => h.ticker.includes(filter) || h.class.toUpperCase().includes(filter));
+
+      const { key, dir } = state.sort;
+      rows.sort((a, b) => {
+        let va, vb;
+        if (key === 'value') { va = a.shares * a.price; vb = b.shares * b.price; }
+        else if (key === 'return') { va = a.shares * a.price - a.costBasis; vb = b.shares * b.price - b.costBasis; }
+        else if (key === 'cost') { va = a.costBasis; vb = b.costBasis; }
+        else { va = a[key]; vb = b[key]; }
+        if (typeof va === 'string') return dir * va.localeCompare(vb);
+        return dir * ((va ?? 0) - (vb ?? 0));
+      });
+
+      const tbody = document.getElementById('holdingsBody');
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="px-3 py-4 text-center text-slate-500">No holdings</td></tr>';
+        return;
+      }
+      tbody.innerHTML = rows.map(h => {
+        const val = h.shares * h.price;
+        const ret = val - h.costBasis;
+        const retPct = h.costBasis ? (ret / h.costBasis) * 100 : 0;
+        return `<tr class="border-b border-slate-800/50 hover:bg-slate-800/30">
+          <td class="px-3 py-2 font-medium">${h.ticker}</td>
+          <td class="px-3 py-2">${fmt(h.shares, 4)}</td>
+          <td class="px-3 py-2 full-only">${fmtMoney(h.costBasis)}</td>
+          <td class="px-3 py-2 cursor-pointer hover:text-blue-400" data-edit="${h.ticker}" title="Click to edit">${fmtMoney(h.price)}</td>
+          <td class="px-3 py-2">${fmtMoney(val)}</td>
+          <td class="px-3 py-2 full-only ${ret >= 0 ? 'positive' : 'negative'}">${fmtMoney(ret)} (${fmtPct(retPct)})</td>
+          <td class="px-3 py-2 full-only text-xs text-slate-400">${h.class}</td>
+        </tr>`;
+      }).join('');
+
+      tbody.querySelectorAll('[data-edit]').forEach(el => {
+        el.addEventListener('click', () => openEditPrice(el.dataset.edit));
+      });
+    }
+
+    function renderLedger() {
+      const tbody = document.getElementById('ledgerBody');
+      if (!state.ledger.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="px-3 py-4 text-center text-slate-500 text-sm">No trades logged yet</td></tr>';
+        return;
+      }
+      tbody.innerHTML = state.ledger.slice().reverse().map(e => `
+        <tr class="border-b border-slate-800/50">
+          <td class="px-3 py-2 text-xs">${new Date(e.date).toLocaleDateString()}</td>
+          <td class="px-3 py-2 font-medium">${e.ticker}</td>
+          <td class="px-3 py-2">${e.action === 'buy' ? 'Buy' : 'Sell'}</td>
+          <td class="px-3 py-2">${fmt(e.shares, 4)}</td>
+          <td class="px-3 py-2">${fmtMoney(e.cost)}</td>
+          <td class="px-3 py-2 text-xs text-slate-400">${e.notes || ''}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderCharts() {
+      const t = calcTotals();
+      // History
+      const histCtx = document.getElementById('chartHistory');
+      if (chartHistory) chartHistory.destroy();
+      const labels = state.history.map(h => new Date(h.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
+      const data = state.history.map(h => h.v);
+      chartHistory = new Chart(histCtx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            data,
+            borderColor: state.settings.accent,
+            backgroundColor: state.settings.accent + '22',
+            fill: true,
+            tension: 0.3,
+            pointRadius: 2,
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#64748b', maxTicksLimit: 6 }, grid: { color: '#1e293b' } },
+            y: { ticks: { color: '#64748b', callback: v => '$' + v.toFixed(0) }, grid: { color: '#1e293b' } }
+          }
+        }
+      });
+
+      // Allocation by class
+      const byClass = {};
+      state.holdings.forEach(h => {
+        const v = h.shares * h.price;
+        byClass[h.class] = (byClass[h.class] || 0) + v;
+      });
+      const allocCtx = document.getElementById('chartAlloc');
+      if (chartAlloc) chartAlloc.destroy();
+      chartAlloc = new Chart(allocCtx, {
+        type: 'doughnut',
+        data: {
+          labels: Object.keys(byClass),
+          datasets: [{
+            data: Object.values(byClass),
+            backgroundColor: Object.keys(byClass).map(k => ASSET_CLASS_COLORS[k] || '#64748b'),
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { color: '#94a3b8', boxWidth: 12, padding: 12 } }
+          }
+        }
+      });
+    }
+
+    function renderVisibility() {
+      const charts = document.querySelectorAll('section.full-only')[0]?.parentElement?.querySelectorAll('.full-only');
+      // Simple approach: hide sections via settings
+      const chartSection = document.querySelector('section.grid.grid-cols-1.lg\\:grid-cols-2');
+      if (chartSection) chartSection.style.display = state.settings.visCharts ? '' : 'none';
+      const ledgerSection = document.querySelectorAll('section.card.rounded-xl.overflow-hidden.full-only')[1];
+      // ledger is last full-only section with table
+      document.querySelectorAll('section.full-only').forEach((sec, i) => {
+        if (sec.querySelector('#ledgerBody')) sec.style.display = state.settings.visLedger ? '' : 'none';
+      });
+      const newsSec = document.querySelector('section.card.rounded-xl.overflow-hidden:not(.full-only)');
+      // news is always visible in both, but can hide
+      const newsCard = document.getElementById('newsList')?.closest('section');
+      if (newsCard) newsCard.style.display = state.settings.visNews ? '' : 'none';
+    }
+
+    function renderAll() {
+      applyTheme();
+      renderKPIs();
+      renderHoldings();
+      renderLedger();
+      if (!state.widget) {
+        renderCharts();
+        renderVisibility();
+      }
+    }
+
+    // ─── Weather ────────────────────────────────────────────────────
+    async function loadWeather() {
+      let lat = 42.1292, lon = -80.0851, label = 'Erie, PA';
+      const mode = state.settings.weatherMode;
+      if (mode === 'gps') {
+        try {
+          const pos = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, { timeout: 8000 }));
+          lat = pos.coords.latitude;
+          lon = pos.coords.longitude;
+          label = `${lat.toFixed(2)}, ${lon.toFixed(2)}`;
+        } catch (e) {
+          label = 'GPS failed → Erie';
+        }
+      } else if (mode === 'custom' && state.settings.weatherCustom) {
+        const c = state.settings.weatherCustom.trim();
+        if (/^-?\d+\.?\d*\s*,\s*-?\d+\.?\d*$/.test(c)) {
+          const [a, b] = c.split(',').map(Number);
+          lat = a; lon = b;
+          label = c;
+        } else {
+          try {
+            const geo = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(c)}&count=1`).then(r => r.json());
+            if (geo.results?.[0]) {
+              lat = geo.results[0].latitude;
+              lon = geo.results[0].longitude;
+              label = geo.results[0].name + (geo.results[0].admin1 ? ', ' + geo.results[0].admin1 : '');
+            }
+          } catch (e) {}
+        }
+      }
+      try {
+        const unit = state.settings.tempUnit === 'c' ? 'celsius' : 'fahrenheit';
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&temperature_unit=${unit}`;
+        const data = await fetch(url).then(r => r.json());
+        const temp = data.current?.temperature_2m;
+        const code = data.current?.weather_code ?? 0;
+        document.getElementById('weatherTemp').textContent = temp != null ? Math.round(temp) + '°' + (unit === 'celsius' ? 'C' : 'F') : '—';
+        document.getElementById('weatherDesc').textContent = weatherCodeToText(code);
+        document.getElementById('weatherIcon').textContent = weatherCodeToEmoji(code);
+        document.getElementById('weatherLoc').textContent = label;
+      } catch (e) {
+        document.getElementById('weatherDesc').textContent = 'Unavailable';
+      }
+    }
+
+    function weatherCodeToText(c) {
+      if (c === 0) return 'Clear';
+      if (c <= 3) return 'Partly cloudy';
+      if (c <= 48) return 'Foggy';
+      if (c <= 67) return 'Rain';
+      if (c <= 77) return 'Snow';
+      if (c <= 82) return 'Showers';
+      if (c <= 99) return 'Thunderstorm';
+      return 'Unknown';
+    }
+    function weatherCodeToEmoji(c) {
+      if (c === 0) return '☀️';
+      if (c <= 3) return '⛅';
+      if (c <= 48) return '🌫️';
+      if (c <= 67) return '🌧️';
+      if (c <= 77) return '❄️';
+      if (c <= 82) return '🌦️';
+      return '⛈️';
+    }
+
+    // ─── News ───────────────────────────────────────────────────────
+    async function loadNews() {
+      const list = document.getElementById('newsList');
+      list.innerHTML = '<div class="p-4 text-sm text-slate-500 text-center flex items-center justify-center gap-2"><span class="spinner"></span> Loading…</div>';
+      const limit = state.widget ? 3 : 6;
+      let items = [];
+      try {
+        if (state.newsTab === 'local') {
+          items = await fetchRSS('https://news.google.com/rss/search?q=Erie+PA&hl=en-US&gl=US&ceid=US:en', limit);
+        } else if (state.newsTab === 'market') {
+          if (state.settings.finnhubKey) {
+            const data = await fetch(`https://finnhub.io/api/v1/news?category=general&token=${state.settings.finnhubKey}`).then(r => r.json());
+            items = (Array.isArray(data) ? data : []).slice(0, limit).map(a => ({
+              title: a.headline,
+              link: a.url,
+              source: a.source,
+              time: a.datetime ? new Date(a.datetime * 1000) : null
+            }));
+          } else {
+            items = await fetchRSS('https://feeds.finance.yahoo.com/rss/2.0/headline?s=%5EGSPC&region=US&lang=en-US', limit);
+          }
+        } else {
+          if (state.settings.finnhubKey) {
+            const data = await fetch(`https://finnhub.io/api/v1/news?category=world&token=${state.settings.finnhubKey}`).then(r => r.json());
+            items = (Array.isArray(data) ? data : []).slice(0, limit).map(a => ({
+              title: a.headline,
+              link: a.url,
+              source: a.source,
+              time: a.datetime ? new Date(a.datetime * 1000) : null
+            }));
+          } else {
+            items = await fetchRSS('https://feeds.bbci.co.uk/news/world/rss.xml', limit);
+          }
+        }
+      } catch (e) {
+        items = [];
+      }
+      if (!items.length) {
+        list.innerHTML = '<div class="p-4 text-sm text-slate-500 text-center">No headlines available</div>';
+        return;
+      }
+      list.innerHTML = items.map(a => `
+        <a href="${a.link}" target="_blank" rel="noopener" class="news-item block px-3 py-2.5 hover:bg-slate-800/40 transition">
+          <div class="text-sm font-medium leading-snug line-clamp-2">${escapeHtml(a.title)}</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(a.source || '')}${a.time ? ' · ' + timeAgo(a.time) : ''}</div>
+        </a>
+      `).join('');
+    }
+
+    async function fetchRSS(url, limit) {
+      // Use rss2json public endpoint (no key required for light use)
+      const proxy = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(url)}`;
+      const data = await fetch(proxy).then(r => r.json());
+      if (data.status !== 'ok' || !data.items) return [];
+      return data.items.slice(0, limit).map(i => ({
+        title: i.title,
+        link: i.link,
+        source: data.feed?.title || '',
+        time: i.pubDate ? new Date(i.pubDate) : null
+      }));
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+    function timeAgo(d) {
+      const s = Math.floor((Date.now() - d.getTime()) / 1000);
+      if (s < 60) return 'just now';
+      if (s < 3600) return Math.floor(s / 60) + 'm';
+      if (s < 86400) return Math.floor(s / 3600) + 'h';
+      return Math.floor(s / 86400) + 'd';
+    }
+
+    // ─── Price Sync ─────────────────────────────────────────────────
+    function setConnStatus(mode) {
+      const el = document.getElementById('connStatus');
+      const txt = document.getElementById('connText');
+      el.className = 'pill shrink-0 ' + (mode === 'live' ? 'pill-live' : mode === 'error' ? 'pill-error' : 'pill-offline');
+      txt.textContent = mode === 'live' ? 'Live' : mode === 'error' ? 'Error' : 'Static';
+    }
+
+    async function syncPrices() {
+      const key = state.settings.finnhubKey;
+      const alpha = state.settings.alphaKey;
+      if (!key && !alpha) {
+        setConnStatus('static');
+        return;
+      }
+      const btn = document.getElementById('btnSync');
+      btn.classList.add('opacity-50');
+      try {
+        let updated = 0;
+        for (const h of state.holdings) {
+          let price = null, prev = null;
+          if (key) {
+            const q = await fetch(`https://finnhub.io/api/v1/quote?symbol=${h.ticker}&token=${key}`).then(r => r.json());
+            if (q && q.c != null && q.c > 0) {
+              price = q.c;
+              prev = q.pc ?? q.c;
+            }
+          }
+          if (price == null && alpha) {
+            const q = await fetch(`https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=${h.ticker}&apikey=${alpha}`).then(r => r.json());
+            const g = q['Global Quote'];
+            if (g && g['05. price']) {
+              price = parseFloat(g['05. price']);
+              prev = parseFloat(g['08. previous close'] || price);
+            }
+          }
+          if (price != null) {
+            h.price = price;
+            h.prevClose = prev;
+            updated++;
+          }
+        }
+        if (updated) {
+          setConnStatus('live');
+          const total = calcTotals().value;
+          state.history.push({ t: Date.now(), v: total });
+          if (state.history.length > 60) state.history.shift();
+          saveState();
+          renderAll();
+        } else {
+          setConnStatus('error');
+        }
+      } catch (e) {
+        setConnStatus('error');
+      }
+      btn.classList.remove('opacity-50');
+    }
+
+    function startPolling() {
+      if (state.pollTimer) clearInterval(state.pollTimer);
+      if (state.settings.finnhubKey || state.settings.alphaKey) {
+        setConnStatus('live');
+        state.pollTimer = setInterval(syncPrices, 60000);
+      } else {
+        setConnStatus('static');
+      }
+    }
+
+    // ─── Trade ──────────────────────────────────────────────────────
+    function openTrade() {
+      document.getElementById('tradeTicker').value = '';
+      document.getElementById('tradeShares').value = '';
+      document.getElementById('tradeCost').value = '';
+      document.getElementById('tradeNotes').value = '';
+      document.getElementById('tradeAction').value = 'buy';
+      showModal('modalTrade');
+    }
+
+    function submitTrade() {
+      const ticker = document.getElementById('tradeTicker').value.trim().toUpperCase();
+      const action = document.getElementById('tradeAction').value;
+      const shares = parseFloat(document.getElementById('tradeShares').value);
+      const cost = parseFloat(document.getElementById('tradeCost').value);
+      const notes = document.getElementById('tradeNotes').value.trim();
+      if (!ticker || !shares || isNaN(shares) || isNaN(cost)) {
+        alert('Please fill ticker, shares, and cost.');
+        return;
+      }
+      let h = state.holdings.find(x => x.ticker === ticker);
+      if (action === 'buy') {
+        if (!h) {
+          h = { ticker, class: 'US Equity', shares: 0, costBasis: 0, price: cost / shares, prevClose: cost / shares };
+          state.holdings.push(h);
+        }
+        const newShares = h.shares + shares;
+        h.costBasis = h.costBasis + cost;
+        h.shares = newShares;
+      } else {
+        if (!h || h.shares < shares) {
+          alert('Not enough shares to sell.');
+          return;
+        }
+        const ratio = shares / h.shares;
+        h.costBasis = h.costBasis * (1 - ratio);
+        h.shares -= shares;
+        if (h.shares < 1e-8) {
+          state.holdings = state.holdings.filter(x => x.ticker !== ticker);
+        }
+      }
+      state.ledger.push({ date: Date.now(), ticker, action, shares, cost, notes });
+      saveState();
+      hideModal('modalTrade');
+      renderAll();
+    }
+
+    // ─── Edit Price ─────────────────────────────────────────────────
+    function openEditPrice(ticker) {
+      const h = state.holdings.find(x => x.ticker === ticker);
+      if (!h) return;
+      document.getElementById('editTicker').value = ticker;
+      document.getElementById('editPrice').value = h.price;
+      showModal('modalEditPrice');
+    }
+
+    function saveEditPrice() {
+      const ticker = document.getElementById('editTicker').value;
+      const price = parseFloat(document.getElementById('editPrice').value);
+      if (isNaN(price) || price < 0) return;
+      const h = state.holdings.find(x => x.ticker === ticker);
+      if (h) {
+        h.price = price;
+        saveState();
+        renderAll();
+      }
+      hideModal('modalEditPrice');
+    }
+
+    // ─── OCR ────────────────────────────────────────────────────────
+    let ocrParsed = [];
+
+    function openScan() {
+      document.getElementById('ocrFiles').value = '';
+      document.getElementById('ocrStatus').classList.add('hidden');
+      document.getElementById('ocrPreview').classList.add('hidden');
+      document.getElementById('ocrResults').classList.add('hidden');
+      ocrParsed = [];
+      showModal('modalScan');
+    }
+
+    async function runOCR(files) {
+      const status = document.getElementById('ocrStatus');
+      const preview = document.getElementById('ocrPreview');
+      const results = document.getElementById('ocrResults');
+      status.classList.remove('hidden');
+      status.textContent = 'Running OCR…';
+      preview.classList.remove('hidden');
+      preview.innerHTML = '';
+      ocrParsed = [];
+
+      for (const file of files) {
+        const url = URL.createObjectURL(file);
+        preview.innerHTML += `<img src="${url}" class="rounded border border-slate-700" />`;
+        try {
+          const { data: { text } } = await Tesseract.recognize(file, 'eng', { logger: m => {
+            if (m.status === 'recognizing text') status.textContent = `OCR ${Math.round(m.progress * 100)}%…`;
+          }});
+          parseOCRText(text);
+        } catch (e) {
+          status.textContent = 'OCR failed on one image.';
+        }
+      }
+      status.textContent = ocrParsed.length ? `Found ${ocrParsed.length} row(s)` : 'No holdings/activity detected';
+      if (ocrParsed.length) {
+        results.classList.remove('hidden');
+        document.getElementById('ocrTableBody').innerHTML = ocrParsed.map((r, i) => `
+          <tr>
+            <td class="px-2 py-1"><input class="input py-0.5 text-xs" data-i="${i}" data-f="ticker" value="${r.ticker}" /></td>
+            <td class="px-2 py-1"><input class="input py-0.5 text-xs" data-i="${i}" data-f="shares" type="number" step="any" value="${r.shares}" /></td>
+            <td class="px-2 py-1"><input class="input py-0.5 text-xs" data-i="${i}" data-f="cost" type="number" step="0.01" value="${r.cost}" /></td>
+            <td class="px-2 py-1 text-slate-400">${r.type}</td>
+          </tr>
+        `).join('');
+        document.querySelectorAll('#ocrTableBody input').forEach(inp => {
+          inp.addEventListener('change', () => {
+            const i = +inp.dataset.i;
+            const f = inp.dataset.f;
+            ocrParsed[i][f] = f === 'ticker' ? inp.value.toUpperCase() : parseFloat(inp.value) || 0;
+          });
+        });
+      }
+    }
+
+    function parseOCRText(text) {
+      const lines = text.split(/\n/).map(l => l.trim()).filter(Boolean);
+      // Activity: TICKER - Bought 0.06 / -$4.00
+      const actRe = /([A-Z]{1,5})\s*[-–]?\s*(Bought|Sold|Buy|Sell)\s+([\d.]+)\s*\/?\s*\$?([\d.]+)/i;
+      // Holdings: TICKER 2 shares $20.46  or  TICKER  2.00  $10.23
+      const holdRe = /([A-Z]{1,5})\s+([\d.]+)\s*(?:shares?)?\s*\$?([\d.]+)/i;
+      for (const line of lines) {
+        let m = line.match(actRe);
+        if (m) {
+          ocrParsed.push({ ticker: m[1].toUpperCase(), shares: parseFloat(m[3]), cost: parseFloat(m[4]), type: m[2].toLowerCase().startsWith('b') ? 'buy' : 'sell' });
+          continue;
+        }
+        m = line.match(holdRe);
+        if (m && !/^(SHARES|PRICE|VALUE|COST)$/i.test(m[1])) {
+          ocrParsed.push({ ticker: m[1].toUpperCase(), shares: parseFloat(m[2]), cost: parseFloat(m[3]), type: 'holding' });
+        }
+      }
+    }
+
+    function applyOCR(mode) {
+      if (!ocrParsed.length) return;
+      if (mode === 'overwrite') {
+        state.holdings = [];
+      }
+      ocrParsed.forEach(r => {
+        if (r.type === 'holding') {
+          let h = state.holdings.find(x => x.ticker === r.ticker);
+          if (h) {
+            h.shares = r.shares;
+            h.costBasis = r.cost; // treat as total cost if single row
+            if (!h.price) h.price = r.cost / (r.shares || 1);
+          } else {
+            state.holdings.push({
+              ticker: r.ticker,
+              class: 'US Equity',
+              shares: r.shares,
+              costBasis: r.cost,
+              price: r.cost / (r.shares || 1),
+              prevClose: r.cost / (r.shares || 1)
+            });
+          }
+        } else {
+          // treat as trade
+          const action = r.type === 'buy' ? 'buy' : 'sell';
+          let h = state.holdings.find(x => x.ticker === r.ticker);
+          if (action === 'buy') {
+            if (!h) {
+              h = { ticker: r.ticker, class: 'US Equity', shares: 0, costBasis: 0, price: r.cost / r.shares, prevClose: r.cost / r.shares };
+              state.holdings.push(h);
+            }
+            h.costBasis += r.cost;
+            h.shares += r.shares;
+          } else if (h) {
+            const ratio = Math.min(1, r.shares / h.shares);
+            h.costBasis *= (1 - ratio);
+            h.shares -= r.shares;
+            if (h.shares < 1e-8) state.holdings = state.holdings.filter(x => x.ticker !== r.ticker);
+          }
+          state.ledger.push({ date: Date.now(), ticker: r.ticker, action, shares: r.shares, cost: r.cost, notes: 'OCR import' });
+        }
+      });
+      saveState();
+      hideModal('modalScan');
+      renderAll();
+    }
+
+    // ─── Settings ───────────────────────────────────────────────────
+    function openSettings() {
+      const s = state.settings;
+      document.getElementById('setTitle').value = s.title;
+      document.getElementById('setTheme').value = s.theme;
+      document.getElementById('setAccent').value = s.accent;
+      document.getElementById('setDensity').value = s.density;
+      document.getElementById('setFinnhub').value = s.finnhubKey;
+      document.getElementById('setAlpha').value = s.alphaKey;
+      document.getElementById('setWeatherMode').value = s.weatherMode;
+      document.getElementById('setWeatherCustom').value = s.weatherCustom;
+      document.getElementById('setWeatherCustom').classList.toggle('hidden', s.weatherMode !== 'custom');
+      document.getElementById('setTempUnit').value = s.tempUnit;
+      document.getElementById('visCharts').checked = s.visCharts;
+      document.getElementById('visLedger').checked = s.visLedger;
+      document.getElementById('visNews').checked = s.visNews;
+      showModal('modalSettings');
+    }
+
+    function saveSettings() {
+      const s = state.settings;
+      s.title = document.getElementById('setTitle').value || 'Portfolio';
+      s.theme = document.getElementById('setTheme').value;
+      s.accent = document.getElementById('setAccent').value;
+      s.density = document.getElementById('setDensity').value;
+      s.finnhubKey = document.getElementById('setFinnhub').value.trim();
+      s.alphaKey = document.getElementById('setAlpha').value.trim();
+      s.weatherMode = document.getElementById('setWeatherMode').value;
+      s.weatherCustom = document.getElementById('setWeatherCustom').value.trim();
+      s.tempUnit = document.getElementById('setTempUnit').value;
+      s.visCharts = document.getElementById('visCharts').checked;
+      s.visLedger = document.getElementById('visLedger').checked;
+      s.visNews = document.getElementById('visNews').checked;
+      saveState();
+      applyTheme();
+      startPolling();
+      loadWeather();
+      loadNews();
+      renderAll();
+      hideModal('modalSettings');
+    }
+
+    // ─── Modals ─────────────────────────────────────────────────────
+    function showModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+    function hideModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    // ─── Events ─────────────────────────────────────────────────────
+    document.getElementById('btnSync').addEventListener('click', syncPrices);
+    document.getElementById('btnWidget').addEventListener('click', () => setWidget(!state.widget));
+    document.getElementById('btnScan').addEventListener('click', openScan);
+    document.getElementById('btnTrade').addEventListener('click', openTrade);
+    document.getElementById('btnSettings').addEventListener('click', openSettings);
+    document.getElementById('btnRefreshNews').addEventListener('click', loadNews);
+    document.getElementById('btnSubmitTrade').addEventListener('click', submitTrade);
+    document.getElementById('btnSavePrice').addEventListener('click', saveEditPrice);
+    document.getElementById('btnSaveSettings').addEventListener('click', saveSettings);
+    document.getElementById('btnOcrAdd').addEventListener('click', () => applyOCR('add'));
+    document.getElementById('btnOcrOverwrite').addEventListener('click', () => applyOCR('overwrite'));
+
+    document.getElementById('ocrFiles').addEventListener('change', e => {
+      if (e.target.files?.length) runOCR([...e.target.files]);
+    });
+
+    document.getElementById('setWeatherMode').addEventListener('change', e => {
+      document.getElementById('setWeatherCustom').classList.toggle('hidden', e.target.value !== 'custom');
+    });
+
+    document.getElementById('filterHoldings').addEventListener('input', renderHoldings);
+
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        state.newsTab = tab.dataset.tab;
+        loadNews();
+      });
+    });
+
+    document.querySelectorAll('.sortable th[data-sort]').forEach(th => {
+      th.addEventListener('click', () => {
+        const key = th.dataset.sort;
+        if (state.sort.key === key) state.sort.dir *= -1;
+        else { state.sort.key = key; state.sort.dir = key === 'ticker' || key === 'class' ? 1 : -1; }
+        renderHoldings();
+      });
+    });
+
+    document.querySelectorAll('.modal-close').forEach(btn => {
+      btn.addEventListener('click', () => hideModal(btn.dataset.modal));
+    });
+    document.querySelectorAll('.modal-backdrop').forEach(bg => {
+      bg.addEventListener('click', e => { if (e.target === bg) bg.classList.add('hidden'); });
+    });
+
+    // ─── Init ───────────────────────────────────────────────────────
+    loadState();
+    if (new URLSearchParams(location.search).get('widget') === '1') {
+      state.widget = true;
+      document.body.dataset.widget = '1';
+    }
+    applyTheme();
+    renderAll();
+    loadWeather();
+    loadNews();
+    startPolling();
+    if (state.settings.finnhubKey || state.settings.alphaKey) {
+      syncPrices();
+    }
+  </script>
+</body>
+</html>
